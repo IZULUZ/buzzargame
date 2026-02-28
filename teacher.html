@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Teacher - Quick Buzzer</title>
+
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+
+<style>
+body{
+margin:0;
+background:#0f0f1a;
+color:white;
+font-family:sans-serif;
+display:flex;
+justify-content:center;
+align-items:center;
+height:100vh;
+}
+.container{width:95%;max-width:1100px;}
+h1{color:#00eaff;text-shadow:0 0 15px #00eaff;}
+button{
+padding:14px 24px;
+margin:10px;
+border:none;
+border-radius:10px;
+background:#1a1a2e;
+color:#ff004c;
+font-size:16px;
+cursor:pointer;
+box-shadow:0 0 10px #ff004c;
+}
+button:hover{background:#ff004c;color:#000;}
+.card{
+background:#1a1a2e;
+padding:20px;
+border-radius:15px;
+margin-top:20px;
+box-shadow:0 0 15px #00eaff33;
+}
+.grid{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px;}
+.student{
+background:#111;
+padding:8px 14px;
+border-radius:8px;
+box-shadow:0 0 10px #00eaff;
+}
+.rank-card{
+background:#111;
+margin:10px 0;
+padding:12px;
+border-radius:8px;
+box-shadow:0 0 12px #ff004c;
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<h1>🎮 Quick Presentation Buzzer</h1>
+
+<div class="card">
+<h3>학생 접속 현황</h3>
+<div id="presence" class="grid"></div>
+</div>
+
+<div class="card">
+<h3>미션 선택</h3>
+<button onclick="startMission(1)">정확한 단어 찾기</button>
+<button onclick="startMission(2)">게이지 채우기</button>
+<button onclick="startMission(3)">도망가는 버튼</button>
+<button onclick="resetGame()">Reset</button>
+</div>
+
+<div class="card">
+<h3>실시간 순위</h3>
+<div id="ranking"></div>
+</div>
+
+</div>
+
+<script>
+const firebaseConfig={
+apiKey:"AIzaSyDHG3uB-tqoE-4YLBHHvBRM4YhPh9qa-mI",
+authDomain:"handsup-262b8.firebaseapp.com",
+databaseURL:"https://handsup-262b8-default-rtdb.firebaseio.com",
+projectId:"handsup-262b8",
+storageBucket:"handsup-262b8.firebasestorage.app",
+messagingSenderId:"494093439378",
+appId:"1:494093439378:web:af0a9081d72f021031f14b"
+};
+
+firebase.initializeApp(firebaseConfig);
+const db=firebase.database();
+
+/* ===== 실시간 Presence ===== */
+db.ref("presence").on("value",snap=>{
+const data=snap.val();
+const div=document.getElementById("presence");
+div.innerHTML="";
+if(!data)return;
+Object.keys(data).forEach(n=>{
+const d=document.createElement("div");
+d.className="student";
+d.innerText=n+"번";
+div.appendChild(d);
+});
+});
+
+/* ===== 미션 시작 ===== */
+function startMission(type){
+db.ref("game").set({
+mission:type,
+missionStartTime:Date.now(),
+active:true
+});
+db.ref("results").remove();
+}
+
+/* ===== 실시간 순위 ===== */
+db.ref("results").on("value",snap=>{
+const data=snap.val();
+const rankDiv=document.getElementById("ranking");
+rankDiv.innerHTML="";
+if(!data)return;
+const arr=Object.entries(data).sort((a,b)=>a[1]-b[1]);
+arr.forEach((item,index)=>{
+const card=document.createElement("div");
+card.className="rank-card";
+card.innerText=(index+1)+"등 - "+item[0]+"번 ("+(item[1]/1000).toFixed(2)+"초)";
+rankDiv.appendChild(card);
+});
+});
+
+/* ===== Reset ===== */
+function resetGame(){
+db.ref("game").remove();
+db.ref("results").remove();
+}
+</script>
+</body>
+</html>
